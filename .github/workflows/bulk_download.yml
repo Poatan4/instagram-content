@@ -1,0 +1,40 @@
+name: 1 - Bulk Download from Instagram
+
+on:
+  workflow_dispatch: # This enables the "Run workflow" button
+
+jobs:
+  bulk-download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install Instaloader
+        run: pip install instaloader
+
+      - name: Run Instaloader to download all videos
+        run: |
+          instaloader \
+            --no-metadata-json \
+            --no-compress-json \
+            --no-profile-pic \
+            --no-captions \
+            --dirname-pattern=./downloaded_posts \
+            -V \
+            ${{ secrets.SOURCE_USERNAME }}
+        env:
+          SOURCE_USERNAME: ${{ secrets.SOURCE_USERNAME }}
+
+      - name: Commit and Push everything back to the repo
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add ./downloaded_posts
+          git commit -m "chore: bulk download videos from ${{ secrets.SOURCE_USERNAME }}"
+          git push
